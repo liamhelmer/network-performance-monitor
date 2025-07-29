@@ -1,0 +1,47 @@
+{
+  "name": "network-performance-tester",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/src/index.js",
+    "stop": "node dist/src/index.js stop",
+    "restart": "node dist/src/index.js restart",
+    "status": "node dist/src/index.js status",
+    "dev": "ts-node src/index.ts",
+    "test": "mocha --require ts-node/register test/**/*.test.ts --timeout 10000",
+    "test:regression": "mocha --require ts-node/register test/regression/**/*.test.ts --timeout 20000",
+    "daemon": "node dist/src/daemon.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "description": "",
+  "dependencies": {
+    "@types/node": "^24.1.0",
+    "axios": "^1.11.0",
+    "chai": "^5.2.1",
+    "commander": "^14.0.0",
+    "dns": "^0.2.2",
+    "express": "^5.1.0",
+    "mocha": "^11.7.1",
+    "node-cron": "^4.2.1",
+    "node-speedtest-cli": "^0.0.1",
+    "ping": "^0.4.4",
+    "sinon": "^21.0.0",
+    "sqlite3": "^5.1.7",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.3",
+    "winston": "^3.17.0"
+  },
+  "devDependencies": {
+    "@types/chai": "^5.2.2",
+    "@types/express": "^5.0.3",
+    "@types/mocha": "^10.0.10",
+    "@types/ping": "^0.4.4",
+    "@types/sinon": "^17.0.4",
+    "supertest": "^7.1.4",
+    "@types/supertest": "^6.0.3"
+  }
+}
