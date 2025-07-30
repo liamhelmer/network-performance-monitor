@@ -15,35 +15,36 @@
 <body>
     <div class="container">
         <header>
-            <h1>Network Performance Monitor</h1>
+            <h1><a href="https://github.com/liamhelmer/network-performance-monitor" target="_blank" rel="noopener">Network Performance Monitor</a></h1>
             <p class="attribution">by <a href="https://github.com/liamhelmer" target="_blank" rel="noopener">Liam Helmer</a></p>
             <div class="stats">
                 <div class="stat-card">
                     <h3>Avg Ping Latency</h3>
                     <p id="avgPing">--</p>
-                    <small>Last 30 days</small>
+                </div>
+                <div class="stat-card">
+                    <h3>Avg Website Response</h3>
+                    <p id="avgWebsite">--</p>
                 </div>
                 <div class="stat-card">
                     <h3>Avg Download Speed</h3>
                     <p id="avgDownload">--</p>
-                    <small>Last 30 days</small>
                 </div>
                 <div class="stat-card">
                     <h3>Avg Upload Speed</h3>
                     <p id="avgUpload">--</p>
-                    <small>Last 30 days</small>
                 </div>
             </div>
         </header>
 
         <div class="controls">
             <div class="time-buttons">
-                <button class="time-btn" data-period="1h">1 Hour</button>
+                <button class="time-btn active" data-period="1h">1 Hour</button>
                 <button class="time-btn" data-period="1d">1 Day</button>
                 <button class="time-btn" data-period="1w">1 Week</button>
                 <button class="time-btn" data-period="1m">1 Month</button>
                 <button class="time-btn" data-period="1y">1 Year</button>
-                <button class="time-btn active" data-period="all">All Data</button>
+                <button class="time-btn" data-period="all">All Data</button>
             </div>
             <div class="controls-right">
                 <div class="network-selector">
@@ -68,7 +69,10 @@
 
         <div class="charts">
             <div class="chart-container">
-                <h2>Speed Tests</h2>
+                <div class="chart-header">
+                    <h2>Speed Tests</h2>
+                    <button id="manualSpeedTestBtn" class="speed-test-btn">Initiate Speed Test</button>
+                </div>
                 <canvas id="speedChart"></canvas>
             </div>
             <div class="chart-container">

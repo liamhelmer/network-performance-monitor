@@ -32,7 +32,7 @@ export const logger = winston.createLogger({
     winston.format.splat(),
     winston.format.json()
   ),
-  defaultMeta: { service: 'network-performance-tester' },
+  defaultMeta: { service: 'network-performance-monitor' },
   transports: [
     new winston.transports.File({ 
       filename: logPath,

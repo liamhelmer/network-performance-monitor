@@ -42,11 +42,10 @@ export class Scheduler {
     }
 
     this.isRunning = true;
-    logger.info('Starting network performance tester scheduler');
+    logger.info('Starting network performance monitor scheduler');
 
-    // Run initial tests
+    // Run initial tests (no speed test on startup)
     await this.runRegularTests();
-    await this.runSpeedTest('scheduled');
 
     // Schedule regular tests (every minute or custom interval)
     this.regularCheckTask = setInterval(async () => {
@@ -93,9 +92,16 @@ export class Scheduler {
     logger.info('Running regular network tests');
 
     try {
-      // Get current network name
-      const networkInfo = await this.networkDetector.getCurrentNetwork();
+      // Force refresh network info to detect any network changes
+      const previousNetwork = await this.networkDetector.getCurrentNetwork();
+      const networkInfo = await this.networkDetector.getCurrentNetwork(true);
       const networkName = networkInfo.name;
+      
+      // Log if network changed
+      if (previousNetwork.name !== networkName) {
+        logger.warn(`Network changed from "${previousNetwork.name}" to "${networkName}"`);
+      }
+      
       logger.info(`Running tests on network: ${networkName}`);
 
       // Run all tests in parallel
@@ -126,8 +132,8 @@ export class Scheduler {
     logger.info(`Running speed test (trigger: ${triggerReason})`);
 
     try {
-      // Get current network name
-      const networkInfo = await this.networkDetector.getCurrentNetwork();
+      // Force refresh network info to detect any network changes
+      const networkInfo = await this.networkDetector.getCurrentNetwork(true);
       const networkName = networkInfo.name;
       
       const result = await this.speedTest.runTest(triggerReason, networkName);

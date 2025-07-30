@@ -1,7 +1,7 @@
 // Global variables
 let latencyChart, speedChart, websiteChart;
 let dataRange = { start: null, end: null };
-let currentPeriod = 'all';
+let currentPeriod = '1h';
 let autoRefreshInterval = null;
 let autoRefreshEnabled = true;
 let countdownInterval = null;
@@ -675,11 +675,55 @@ function updateCharts(pingData, speedData, websiteData, start, end) {
 // Fetch and display averages
 async function fetchAverages() {
     try {
-        const response = await fetch('/api/averages');
+        // Calculate time range based on currentPeriod
+        let start, end;
+        
+        if (currentPeriod === 'all') {
+            start = dataRange.start;
+            end = dataRange.end;
+        } else {
+            end = new Date();
+            start = new Date();
+            
+            switch(currentPeriod) {
+                case '1h':
+                    start.setHours(start.getHours() - 1);
+                    break;
+                case '1d':
+                    start.setDate(start.getDate() - 1);
+                    break;
+                case '1w':
+                    start.setDate(start.getDate() - 7);
+                    break;
+                case '1m':
+                    start.setMonth(start.getMonth() - 1);
+                    break;
+                case '1y':
+                    start.setFullYear(start.getFullYear() - 1);
+                    break;
+            }
+        }
+        
+        // Build URL with parameters
+        const params = new URLSearchParams();
+        if (selectedNetwork) {
+            params.append('network', selectedNetwork);
+        }
+        if (start) {
+            params.append('start', start.toISOString());
+        }
+        if (end) {
+            params.append('end', end.toISOString());
+        }
+        
+        const url = '/api/averages' + (params.toString() ? '?' + params.toString() : '');
+        const response = await fetch(url);
         const averages = await response.json();
         
         document.getElementById('avgPing').textContent = 
             averages.avgPingLatency ? `${averages.avgPingLatency.toFixed(2)} ms` : '--';
+        document.getElementById('avgWebsite').textContent = 
+            averages.avgWebsiteLatency ? `${averages.avgWebsiteLatency.toFixed(2)} ms` : '--';
         document.getElementById('avgDownload').textContent = 
             averages.avgDownloadSpeed ? `${averages.avgDownloadSpeed.toFixed(2)} Mbps` : '--';
         document.getElementById('avgUpload').textContent = 
@@ -728,8 +772,10 @@ function startAutoRefresh() {
         lastRefreshTime = Date.now();
         
         // Main refresh interval
-        autoRefreshInterval = setInterval(() => {
+        autoRefreshInterval = setInterval(async () => {
             lastRefreshTime = Date.now();
+            // Update network list to detect network changes
+            await loadNetworks();
             fetchData(currentPeriod);
             fetchAverages();
         }, 30000);
@@ -768,6 +814,70 @@ function updateRefreshStatus() {
     }
 }
 
+// Trigger manual speed test
+async function triggerManualSpeedTest() {
+    const btn = document.getElementById('manualSpeedTestBtn');
+    const originalText = btn.textContent;
+    
+    try {
+        // Update button state
+        btn.disabled = true;
+        btn.classList.add('running');
+        btn.textContent = 'Running Speed Test...';
+        
+        // Make API call
+        const response = await fetch('/api/trigger-speed-test', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.error || 'Speed test failed');
+        }
+        
+        const result = await response.json();
+        
+        // Show notification
+        const notification = document.createElement('div');
+        notification.className = 'network-change-notification';
+        
+        if (result.success) {
+            notification.style.backgroundColor = '#28a745';
+            notification.textContent = `Speed Test Complete: ↓ ${result.downloadSpeed?.toFixed(2) || 'N/A'} Mbps | ↑ ${result.uploadSpeed?.toFixed(2) || 'N/A'} Mbps | Ping: ${result.ping?.toFixed(2) || 'N/A'} ms`;
+        } else {
+            notification.style.backgroundColor = '#dc3545';
+            notification.textContent = `Speed Test Failed: ${result.error || 'Unknown error'}`;
+        }
+        
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), 10000);
+        
+        // Refresh data to show new speed test result
+        setTimeout(() => {
+            fetchData(currentPeriod);
+        }, 1000);
+        
+    } catch (error) {
+        console.error('Error triggering speed test:', error);
+        
+        // Show error notification
+        const notification = document.createElement('div');
+        notification.className = 'network-change-notification';
+        notification.style.backgroundColor = '#dc3545';
+        notification.textContent = `Error: ${error.message}`;
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), 5000);
+    } finally {
+        // Reset button state
+        btn.disabled = false;
+        btn.classList.remove('running');
+        btn.textContent = originalText;
+    }
+}
+
 // Setup event listeners
 function setupEventListeners() {
     // Auto-refresh toggle
@@ -779,6 +889,12 @@ function setupEventListeners() {
         } else {
             stopAutoRefresh();
         }
+    });
+    
+    // Manual speed test button
+    const speedTestBtn = document.getElementById('manualSpeedTestBtn');
+    speedTestBtn.addEventListener('click', async () => {
+        await triggerManualSpeedTest();
     });
     
     // Network selector
@@ -796,6 +912,7 @@ function setupEventListeners() {
             e.target.classList.add('active');
             currentPeriod = e.target.dataset.period;
             fetchData(currentPeriod);
+            fetchAverages(); // Update averages for new time period
         });
     });
 
@@ -838,13 +955,26 @@ async function loadNetworks() {
         // Get current network info
         const currentNetworkResponse = await fetch('/api/current-network');
         const networkInfo = await currentNetworkResponse.json();
+        const previousNetwork = currentNetwork;
         currentNetwork = networkInfo.name;
+        
+        // Log if network changed
+        if (previousNetwork && previousNetwork !== currentNetwork) {
+            console.log(`Network changed from "${previousNetwork}" to "${currentNetwork}"`);
+            // Show notification if network changed
+            const notification = document.createElement('div');
+            notification.className = 'network-change-notification';
+            notification.textContent = `Network changed to: ${currentNetwork}`;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 5000);
+        }
         
         // Get all networks
         const networksResponse = await fetch('/api/networks');
         const networks = await networksResponse.json();
         
         const select = document.getElementById('networkSelect');
+        const previousSelection = select.value;
         select.innerHTML = '';
         
         // Add "All Networks" option
@@ -864,9 +994,15 @@ async function loadNetworks() {
             select.appendChild(option);
         });
         
-        // Set default to current network
-        selectedNetwork = currentNetwork;
-        select.value = currentNetwork;
+        // Preserve selection if network still exists, otherwise default to current
+        if (previousSelection && networks.includes(previousSelection)) {
+            select.value = previousSelection;
+        } else if (!selectedNetwork || !networks.includes(selectedNetwork)) {
+            selectedNetwork = currentNetwork;
+            select.value = currentNetwork;
+        } else {
+            select.value = selectedNetwork;
+        }
         
     } catch (error) {
         console.error('Error loading networks:', error);
@@ -881,7 +1017,7 @@ async function init() {
     await loadNetworks();
     await fetchDataRange();
     await fetchAverages();
-    await fetchData('all');
+    await fetchData('1h');
     
     // Start auto-refresh
     startAutoRefresh();

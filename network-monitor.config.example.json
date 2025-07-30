@@ -1,0 +1,15 @@
+{
+  "intervals": {
+    "regularCheck": 60000,    // Regular tests interval in ms (default: 60000 = 1 minute)
+    "speedTest": 3600000      // Speed test interval in ms (default: 3600000 = 1 hour)
+  },
+  "dns": {
+    "servers": ["8.8.8.8", "1.1.1.1", "208.67.222.222"],  // DNS servers to test
+    "query": "google.com"     // Domain to resolve
+  },
+  "websites": [               // Websites to test response time
+    "https://www.google.com",
+    "https://www.cloudflare.com",
+    "https://www.amazon.com"
+  ]
+}

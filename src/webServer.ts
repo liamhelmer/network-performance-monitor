@@ -3,6 +3,7 @@ import { Database } from './database';
 import * as path from 'path';
 import { logger } from './logger';
 import { NetworkDetector } from './networkInfo';
+import { SpeedTest } from './speedTest';
 
 export class WebServer {
   private app: express.Application;
@@ -10,12 +11,15 @@ export class WebServer {
   private port: number;
   private server: any;
   private networkDetector: NetworkDetector;
+  private speedTest: SpeedTest;
 
   constructor(db: Database, port: number = 3000) {
     this.db = db;
     this.port = port;
     this.app = express();
+    this.app.use(express.json()); // Add JSON body parser
     this.networkDetector = NetworkDetector.getInstance();
+    this.speedTest = new SpeedTest(db);
     this.setupRoutes();
   }
 
@@ -71,7 +75,12 @@ export class WebServer {
 
     this.app.get('/api/averages', async (req, res) => {
       try {
-        const averages = await this.getMonthlyAverages();
+        const { network, start, end } = req.query;
+        const averages = await this.getAverages(
+          network as string | undefined,
+          start ? new Date(start as string) : undefined,
+          end ? new Date(end as string) : undefined
+        );
         res.json(averages);
       } catch (error) {
         logger.error('Error fetching averages:', error);
@@ -101,11 +110,43 @@ export class WebServer {
 
     this.app.get('/api/current-network', async (req, res) => {
       try {
-        const networkInfo = await this.networkDetector.getCurrentNetwork();
+        // Use cached network info for UI to avoid excessive detection
+        const networkInfo = await this.networkDetector.getCurrentNetwork(false);
         res.json(networkInfo);
       } catch (error) {
         logger.error('Error fetching current network:', error);
         res.status(500).json({ error: 'Failed to fetch current network' });
+      }
+    });
+
+    this.app.post('/api/trigger-speed-test', async (req, res) => {
+      try {
+        logger.info('Manual speed test triggered via UI');
+        
+        // Get current network info (use cache for manual tests)
+        const networkInfo = await this.networkDetector.getCurrentNetwork(false);
+        const networkName = networkInfo.name;
+        
+        // Run speed test
+        const result = await this.speedTest.runTest('manual', networkName);
+        
+        // Format the result
+        const formattedResult = {
+          success: !result.error,
+          downloadSpeed: result.downloadSpeed,
+          uploadSpeed: result.uploadSpeed,
+          ping: result.ping,
+          server: result.server,
+          timestamp: new Date().toISOString(),
+          network: networkName,
+          error: result.error
+        };
+        
+        logger.info(this.speedTest.formatResult(result));
+        res.json(formattedResult);
+      } catch (error) {
+        logger.error('Error running manual speed test:', error);
+        res.status(500).json({ error: 'Failed to run speed test', details: error instanceof Error ? error.message : 'Unknown error' });
       }
     });
   }
@@ -194,36 +235,81 @@ export class WebServer {
     });
   }
 
-  private async getMonthlyAverages(): Promise<any> {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  private async getAverages(network?: string, start?: Date, end?: Date): Promise<any> {
+    // Default to last 30 days if no time range specified
+    if (!start && !end) {
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      start = thirtyDaysAgo;
+      end = new Date();
+    } else {
+      // Ensure both start and end are defined
+      if (!start) {
+        start = new Date('1970-01-01');
+      }
+      if (!end) {
+        end = new Date();
+      }
+    }
 
     return new Promise((resolve, reject) => {
-      const pingQuery = `
+      // Build queries with optional network filter and time range
+      let pingQuery = `
         SELECT AVG(latency) as avg_latency 
         FROM ping_results 
-        WHERE success = 1 AND timestamp >= ?
+        WHERE success = 1 AND datetime(timestamp) BETWEEN datetime(?) AND datetime(?)
       `;
-
-      const speedQuery = `
+      let speedQuery = `
         SELECT 
           AVG(download_speed) as avg_download,
           AVG(upload_speed) as avg_upload
         FROM speed_tests 
-        WHERE success = 1 AND timestamp >= ?
+        WHERE success = 1 AND datetime(timestamp) BETWEEN datetime(?) AND datetime(?)
       `;
+      let websiteQuery = `
+        SELECT AVG(latency) as avg_website_latency 
+        FROM website_tests 
+        WHERE success = 1 AND datetime(timestamp) BETWEEN datetime(?) AND datetime(?)
+      `;
+
+      const pingParams = [
+        start.toISOString().replace('T', ' ').replace('Z', ''),
+        end.toISOString().replace('T', ' ').replace('Z', '')
+      ];
+      const speedParams = [
+        start.toISOString().replace('T', ' ').replace('Z', ''),
+        end.toISOString().replace('T', ' ').replace('Z', '')
+      ];
+      const websiteParams = [
+        start.toISOString().replace('T', ' ').replace('Z', ''),
+        end.toISOString().replace('T', ' ').replace('Z', '')
+      ];
+
+      if (network) {
+        pingQuery += ' AND network_name = ?';
+        speedQuery += ' AND network_name = ?';
+        websiteQuery += ' AND network_name = ?';
+        pingParams.push(network);
+        speedParams.push(network);
+        websiteParams.push(network);
+      }
 
       const result: any = {};
 
-      (this.db as any).db.get(pingQuery, [thirtyDaysAgo.toISOString()], (err: Error, row: any) => {
+      (this.db as any).db.get(pingQuery, pingParams, (err: Error, row: any) => {
         if (err) return reject(err);
         result.avgPingLatency = row?.avg_latency || 0;
 
-        (this.db as any).db.get(speedQuery, [thirtyDaysAgo.toISOString()], (err: Error, row: any) => {
+        (this.db as any).db.get(speedQuery, speedParams, (err: Error, row: any) => {
           if (err) return reject(err);
           result.avgDownloadSpeed = row?.avg_download || 0;
           result.avgUploadSpeed = row?.avg_upload || 0;
-          resolve(result);
+
+          (this.db as any).db.get(websiteQuery, websiteParams, (err: Error, row: any) => {
+            if (err) return reject(err);
+            result.avgWebsiteLatency = row?.avg_website_latency || 0;
+            resolve(result);
+          });
         });
       });
     });

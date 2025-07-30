@@ -18,9 +18,9 @@ export interface CustomConfig {
 
 export function loadConfig(): typeof defaultConfig {
   const configPaths = [
-    path.join(process.cwd(), 'network-tester.config.json'),
-    path.join(os.homedir(), '.network-performance-tester', 'config.json'),
-    '/etc/network-performance-tester/config.json'
+    path.join(process.cwd(), 'network-monitor.config.json'),
+    path.join(os.homedir(), '.network-performance-monitor', 'config.json'),
+    '/etc/network-performance-monitor/config.json'
   ];
 
   let customConfig: CustomConfig = {};

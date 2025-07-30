@@ -1,4 +1,4 @@
-# Network Performance Tester
+# Network Performance Monitor
 
 A comprehensive network performance monitoring tool that continuously tests and tracks your network's performance over time.
 
@@ -21,6 +21,9 @@ A comprehensive network performance monitoring tool that continuously tests and 
   - Network filtering by WiFi SSID or interface
   - Auto-refresh capability with countdown timer
   - Time range selection (1 hour to all data)
+  - Manual speed test trigger button
+  - Four key metrics: Avg Ping Latency, Avg Website Response, Avg Download/Upload Speed
+  - Network-aware caching (1-minute cache for UI requests)
 - **Smart Logging**: 
   - Debug level for individual successful tests
   - Info level for summaries and important events
@@ -41,10 +44,40 @@ A comprehensive network performance monitoring tool that continuously tests and 
 
 ## Installation
 
+### Quick Start with npx (Recommended)
+
+You can run the network performance monitor directly without installation:
+
+```bash
+npx network-performance-monitor
+```
+
+Or use the shorter alias:
+```bash
+npx npm-monitor
+```
+
+### Global Installation
+
+Install globally for regular use:
+
+```bash
+npm install -g network-performance-monitor
+```
+
+Then run:
+```bash
+network-performance-monitor
+# or
+npm-monitor
+```
+
+### Manual Installation
+
 1. Clone the repository:
    ```bash
-   git clone https://github.com/liamhelmer/network-performance-tester.git
-   cd network-performance-tester
+   git clone https://github.com/liamhelmer/network-performance-monitor.git
+   cd network-performance-monitor
    ```
 
 2. Install dependencies:
@@ -61,8 +94,14 @@ A comprehensive network performance monitoring tool that continuously tests and 
 
 ### Starting the Daemon
 
-Start the network performance tester daemon:
+Start the network performance monitor daemon:
 ```bash
+# If installed via npm/npx:
+network-performance-monitor start
+# or with custom port
+network-performance-monitor start --port 8080
+
+# If cloned from repository:
 npm run start
 # or with custom port
 npm run start -- --port 8080
@@ -70,32 +109,42 @@ npm run start -- --port 8080
 
 The daemon will:
 - Run DNS, ping, and website tests every 60 seconds
-- Run speed tests at the top of every hour
+- Run speed tests at the top of every hour (no speed test on startup)
+- Automatically trigger speed tests when anomalies are detected
 - Start a web UI on port 3000 (or specified port)
-- Log to `~/.network-performance-tester/network-tester.log`
+- Log to `~/.network-performance-monitor/network-monitor.log`
+- Cache network detection for 1 minute to reduce overhead
 
 ### Managing the Daemon
 
 ```bash
 # Check if daemon is running
 npm run status
+# or with npm/npx install:
+network-performance-monitor status
 
 # Stop the daemon
 npm run stop
+# or with npm/npx install:
+network-performance-monitor stop
 
 # Restart the daemon
 npm run restart
 # or with custom port
 npm run restart -- --port 8080
+# or with npm/npx install:
+network-performance-monitor restart --port 8080
 ```
 
 ### Web UI
 
 Access the web dashboard at `http://localhost:3000` (or your specified port) to view:
-- Real-time performance graphs
-- 30-day averages
+- Real-time performance graphs for ping latency, website response time, and speed tests
+- Time-range aware averages (not fixed 30-day)
 - Network-specific data filtering
-- Time range selection (1 hour to all data)
+- Time range selection (1 hour to all data) - defaults to 1 hour view
+- Manual speed test trigger with visual feedback
+- Repository link in the title
 
 ### CLI Commands
 
@@ -123,9 +172,9 @@ node dist/src/index.js ui --port 3000
 ## Configuration
 
 Create a configuration file at one of these locations:
-- `./network-tester.config.json`
-- `~/.network-performance-tester/config.json`
-- `/etc/network-performance-tester/config.json`
+- `./network-monitor.config.json`
+- `~/.network-performance-monitor/config.json`
+- `/etc/network-performance-monitor/config.json`
 
 Example configuration:
 ```json
@@ -148,9 +197,9 @@ Example configuration:
 
 ## Data Storage
 
-- **Database**: `~/.network-performance-tester/performance.db`
-- **Logs**: `~/.network-performance-tester/network-tester.log`
-- **PID file**: `~/.network-performance-tester/network-tester.pid`
+- **Database**: `~/.network-performance-monitor/performance.db`
+- **Logs**: `~/.network-performance-monitor/network-monitor.log`
+- **PID file**: `~/.network-performance-monitor/network-monitor.pid`
 
 ## Network Detection
 
@@ -217,7 +266,7 @@ Contributions are welcome! Please:
 
 ### No data showing in UI
 - Ensure daemon is running: `npm run status`
-- Check if data exists: `sqlite3 ~/.network-performance-tester/performance.db "SELECT COUNT(*) FROM ping_results;"`
+- Check if data exists: `sqlite3 ~/.network-performance-monitor/performance.db "SELECT COUNT(*) FROM ping_results;"`
 - Check browser console for errors
 
 ## License

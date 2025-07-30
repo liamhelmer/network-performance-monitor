@@ -3,16 +3,16 @@ import * as path from 'path';
 
 export const config = {
   db: {
-    directory: path.join(os.homedir(), '.network-performance-tester'),
+    directory: path.join(os.homedir(), '.network-performance-monitor'),
     filename: 'performance.db'
   },
   logging: {
-    directory: path.join(os.homedir(), '.network-performance-tester'),
-    filename: 'network-tester.log'
+    directory: path.join(os.homedir(), '.network-performance-monitor'),
+    filename: 'network-monitor.log'
   },
   pid: {
-    directory: path.join(os.homedir(), '.network-performance-tester'),
-    filename: 'network-tester.pid'
+    directory: path.join(os.homedir(), '.network-performance-monitor'),
+    filename: 'network-monitor.pid'
   },
   dns: {
     servers: ['8.8.8.8', '1.1.1.1', '208.67.222.222'], // Google, Cloudflare, OpenDNS

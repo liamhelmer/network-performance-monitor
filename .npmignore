@@ -1,0 +1,41 @@
+# Source files
+src/
+test/
+
+# Development files
+.hive-mind/
+*.ts
+!*.d.ts
+tsconfig.json
+.mocharc.json
+
+# Config examples
+*.example.json
+network-monitor.config.json
+
+# Local databases and logs
+*.db
+*.db-*
+*.log
+*.pid
+
+# Git and IDE
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# Build artifacts not needed
+*.map
+
+# Documentation source
+UPGRADE_SUMMARY.md
+INTERVAL_CONFIGURATION.md
+
+# Test results
+test-results.json
+coverage/
+
+# OS files
+.DS_Store
+Thumbs.db

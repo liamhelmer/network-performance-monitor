@@ -11,13 +11,13 @@ import { config } from './config';
 import { WebServer } from './webServer';
 
 program
-  .name('network-performance-tester')
+  .name('network-performance-monitor')
   .description('Network performance testing tool with DNS, ping, website, and speed tests')
   .version('1.0.0');
 
 program
   .command('start')
-  .description('Start the network performance tester daemon')
+  .description('Start the network performance monitor daemon')
   .option('-p, --port <port>', 'Port to run the web UI on', '3000')
   .action(async (options) => {
     const pidFile = new PidFile();
@@ -41,7 +41,7 @@ program
 
 program
   .command('stop')
-  .description('Stop the network performance tester daemon')
+  .description('Stop the network performance monitor daemon')
   .action(async () => {
     const pidFile = new PidFile();
     const pid = pidFile.read();
@@ -83,7 +83,7 @@ program
 
 program
   .command('restart')
-  .description('Restart the network performance tester daemon')
+  .description('Restart the network performance monitor daemon')
   .option('-p, --port <port>', 'Port to run the web UI on', '3000')
   .action(async (options) => {
     const pidFile = new PidFile();
