@@ -52,7 +52,8 @@ export class SpeedTest {
           PYTHONUNBUFFERED: '1',
           NO_COLOR: '1',
           TERM: 'dumb',
-          FORCE_COLOR: '0'
+          FORCE_COLOR: '0',
+          PYTHONWARNINGS: 'ignore::DeprecationWarning'
         }
       });
 
@@ -112,7 +113,8 @@ export class SpeedTest {
             PYTHONUNBUFFERED: '1',
             NO_COLOR: '1',
             TERM: 'dumb',
-            FORCE_COLOR: '0'
+            FORCE_COLOR: '0',
+            PYTHONWARNINGS: 'ignore::DeprecationWarning'
           }
         });
         stdout = execResult.stdout;

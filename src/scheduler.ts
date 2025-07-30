@@ -60,10 +60,23 @@ export class Scheduler {
       }, this.config.speedTestInterval);
     } else {
       // In production mode, run at the top of every hour
+      logger.info('Setting up cron job for speed tests at the top of every hour');
+      
+      // Create cron job - node-cron creates jobs in stopped state by default
       this.speedTestTask = cron.schedule('0 * * * *', async () => {
+        logger.info('Cron job triggered for scheduled speed test');
         await this.runSpeedTest('scheduled');
       });
+      
+      // Start the cron job
       this.speedTestTask.start();
+      logger.info('Cron job started successfully');
+      
+      // Also log next scheduled time for debugging
+      const now = new Date();
+      const nextHour = new Date(now);
+      nextHour.setHours(now.getHours() + 1, 0, 0, 0);
+      logger.info(`Next speed test scheduled for: ${nextHour.toLocaleString()}`);
     }
 
     logger.info('Scheduler started successfully');
