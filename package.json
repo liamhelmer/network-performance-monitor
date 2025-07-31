@@ -1,6 +1,6 @@
 {
   "name": "network-performance-monitor",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A comprehensive network performance monitoring tool that continuously tests and tracks your network's performance over time",
   "main": "dist/src/index.js",
   "bin": {
@@ -17,6 +17,8 @@
     "dev": "ts-node src/index.ts",
     "test": "mocha --require ts-node/register test/**/*.test.ts --timeout 10000",
     "test:regression": "mocha --require ts-node/register test/regression/**/*.test.ts --timeout 20000",
+    "test:scheduled": "mocha --require ts-node/register test/regression/scheduled-speed-test.test.ts --timeout 180000",
+    "test:all": "npm run build && npm run test && npm run test:regression",
     "daemon": "node dist/src/daemon.js"
   },
   "keywords": ["network", "monitoring", "performance", "speed-test", "ping", "dns", "network-monitor"],

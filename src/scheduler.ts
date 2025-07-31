@@ -55,6 +55,12 @@ export class Scheduler {
     // Schedule speed tests (at the top of every hour or custom interval)
     if (this.config.testMode) {
       // In test mode, use interval instead of cron
+      logger.info(`Test mode enabled: Running speed test every ${this.config.speedTestInterval}ms`);
+      
+      // Run an immediate speed test in test mode
+      await this.runSpeedTest('scheduled');
+      
+      // Then set up interval for subsequent tests
       setInterval(async () => {
         await this.runSpeedTest('scheduled');
       }, this.config.speedTestInterval);

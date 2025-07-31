@@ -107,6 +107,16 @@ npm run start
 npm run start -- --port 8080
 ```
 
+#### Test Mode
+For testing and development, you can run with immediate speed tests at custom intervals:
+```bash
+# Run with test mode - speed test every 10 seconds
+network-performance-monitor start --test-mode --speed-test-interval 10000
+
+# Or from repository
+npm run start -- --test-mode --speed-test-interval 10000
+```
+
 The daemon will:
 - Run DNS, ping, and website tests every 60 seconds
 - Run speed tests at the top of every hour (no speed test on startup)
@@ -134,6 +144,9 @@ npm run restart
 npm run restart -- --port 8080
 # or with npm/npx install:
 network-performance-monitor restart --port 8080
+
+# Restart in test mode
+network-performance-monitor restart --test-mode --speed-test-interval 10000
 ```
 
 ### Web UI
@@ -162,6 +175,18 @@ Options:
 - `-r, --regular <seconds>`: Regular check interval (default: 1)
 - `-s, --speedtest <seconds>`: Speed test interval (default: 10)
 - `-d, --duration <seconds>`: Test duration (default: 60)
+
+#### Running Tests
+```bash
+# Run all tests
+npm run test:all
+
+# Run scheduled speed test regression tests
+npm run test:scheduled
+
+# Run standard tests
+npm test
+```
 
 #### UI Only Mode
 Run just the web UI without the daemon:

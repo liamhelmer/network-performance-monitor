@@ -76,8 +76,9 @@ export class SpeedTest {
         clearTimeout(timeout);
         if (code !== 0) {
           logger.debug('Speedtest-cli exited with code:', code);
-          logger.debug('Stderr:', stderr);
+          logger.debug('Stderr (ignored):', stderr);
         }
+        // Always return stdout, even if exit code is non-zero
         resolve(stdout);
       });
 
@@ -102,36 +103,25 @@ export class SpeedTest {
     };
 
     try {
-      let stdout: string;
-      
-      try {
-        // Try with exec first
-        const execResult = await execAsync(`${SPEEDTEST_PATH} --json --no-pre-allocate`, {
-          timeout: 120000, // 2 minute timeout
-          env: { 
-            ...process.env, 
-            PYTHONUNBUFFERED: '1',
-            NO_COLOR: '1',
-            TERM: 'dumb',
-            FORCE_COLOR: '0',
-            PYTHONWARNINGS: 'ignore::DeprecationWarning'
-          }
-        });
-        stdout = execResult.stdout;
-        
-        if (!stdout || stdout.trim().length === 0) {
-          logger.debug('Exec produced no stdout, trying spawn method');
-          stdout = await this.runSpeedTestWithSpawn();
-        }
-      } catch (execError) {
-        logger.debug('Exec failed, trying spawn method:', execError);
-        stdout = await this.runSpeedTestWithSpawn();
-      }
+      // Always use spawn method for consistency - it gives us better control over stdout/stderr
+      logger.debug('Running speedtest with spawn method');
+      const stdout = await this.runSpeedTestWithSpawn();
 
       // Log raw output for debugging
       if (!stdout || stdout.trim().length === 0) {
+        logger.error('Speedtest produced no stdout', { 
+          triggerReason,
+          speedtestPath: SPEEDTEST_PATH,
+          stdoutLength: stdout ? stdout.length : 0
+        });
         throw new Error('No output from speedtest-cli');
       }
+      
+      logger.debug('Speedtest stdout received', { 
+        triggerReason,
+        stdoutLength: stdout.length,
+        firstChars: stdout.substring(0, 100)
+      });
       
       // Strip any ANSI escape codes and filter out any non-JSON content
       const lines = stdout

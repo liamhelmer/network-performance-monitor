@@ -14,18 +14,29 @@ class Daemon {
 
   constructor() {
     const config = loadConfig();
-    this.db = new Database();
-    this.scheduler = new Scheduler(this.db, {
-      regularCheckInterval: config.intervals.regularCheck,
-      speedTestInterval: config.intervals.speedTest
-    });
-    this.pidFile = new PidFile();
     
-    // Parse command line arguments for port
+    // Parse command line arguments
     const portArg = process.argv.find((arg, index) => 
       process.argv[index - 1] === '--port'
     );
     this.port = portArg ? parseInt(portArg) : 3000;
+    
+    const testModeArg = process.argv.includes('--test-mode');
+    const speedTestIntervalArg = process.argv.find((arg, index) => 
+      process.argv[index - 1] === '--speed-test-interval'
+    );
+    const speedTestInterval = speedTestIntervalArg ? parseInt(speedTestIntervalArg) : config.intervals.speedTest;
+    
+    // Check for custom database path from environment or args
+    const dbPath = process.env.DB_PATH || undefined;
+    this.db = new Database(dbPath);
+    
+    this.scheduler = new Scheduler(this.db, {
+      regularCheckInterval: config.intervals.regularCheck,
+      speedTestInterval: speedTestInterval,
+      testMode: testModeArg
+    });
+    this.pidFile = new PidFile();
     
     this.webServer = new WebServer(this.db, this.port);
   }

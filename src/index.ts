@@ -13,12 +13,14 @@ import { WebServer } from './webServer';
 program
   .name('network-performance-monitor')
   .description('Network performance testing tool with DNS, ping, website, and speed tests')
-  .version('1.0.0');
+  .version('1.2.0');
 
 program
   .command('start')
   .description('Start the network performance monitor daemon')
   .option('-p, --port <port>', 'Port to run the web UI on', '3000')
+  .option('--test-mode', 'Enable test mode with configurable speed test intervals')
+  .option('--speed-test-interval <ms>', 'Speed test interval in milliseconds (test mode only)', '10000')
   .action(async (options) => {
     const pidFile = new PidFile();
     
@@ -30,7 +32,16 @@ program
     console.log('Starting daemon...');
     
     const daemonPath = path.join(__dirname, 'daemon.js');
-    const daemon = spawn('node', [daemonPath, '--port', options.port], {
+    const args = ['--port', options.port];
+    
+    if (options.testMode) {
+      args.push('--test-mode');
+      if (options.speedTestInterval) {
+        args.push('--speed-test-interval', options.speedTestInterval);
+      }
+    }
+    
+    const daemon = spawn('node', [daemonPath, ...args], {
       detached: true,
       stdio: 'ignore'
     });
@@ -85,6 +96,8 @@ program
   .command('restart')
   .description('Restart the network performance monitor daemon')
   .option('-p, --port <port>', 'Port to run the web UI on', '3000')
+  .option('--test-mode', 'Enable test mode with configurable speed test intervals')
+  .option('--speed-test-interval <ms>', 'Speed test interval in milliseconds (test mode only)', '10000')
   .action(async (options) => {
     const pidFile = new PidFile();
     
@@ -119,7 +132,16 @@ program
     console.log('Starting daemon...');
     
     const daemonPath = path.join(__dirname, 'daemon.js');
-    const daemon = spawn('node', [daemonPath, '--port', options.port], {
+    const args = ['--port', options.port];
+    
+    if (options.testMode) {
+      args.push('--test-mode');
+      if (options.speedTestInterval) {
+        args.push('--speed-test-interval', options.speedTestInterval);
+      }
+    }
+    
+    const daemon = spawn('node', [daemonPath, ...args], {
       detached: true,
       stdio: 'ignore'
     });

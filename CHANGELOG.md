@@ -2,6 +2,47 @@
 
 All notable changes to Network Performance Monitor will be documented in this file.
 
+## [1.2.0] - 2025-07-30
+
+### Added
+- Test mode for easier regression testing of scheduled speed tests
+  - `--test-mode` flag enables immediate and configurable interval speed tests
+  - `--speed-test-interval` flag to set custom intervals (in milliseconds)
+- Comprehensive regression test suite for scheduled speed tests
+  - `npm run test:scheduled` - Run scheduled speed test regression tests
+  - `npm run test:all` - Run all tests including build
+- Environment variable `DB_PATH` support for custom database location during testing
+
+### Fixed
+- Scheduled speed tests failing with "No output from speedtest-cli" error
+  - Now properly ignores Python deprecation warnings and stderr output
+  - Uses consistent spawn method for all speed test executions
+  - Added PYTHONWARNINGS environment variable to suppress deprecation warnings
+- WiFi network detection on macOS
+  - Replaced complex detection methods with reliable `ipconfig getsummary`
+  - Fixed SSID showing as "<redacted>" instead of actual network name
+  - Improved regex pattern to correctly extract SSID (not BSSID)
+
+### Changed
+- Simplified macOS network detection code
+  - Removed networksetup, airport, and system_profiler methods
+  - Now uses single, reliable `ipconfig getsummary` command
+- Speed test execution now always uses spawn method for better control over stdout/stderr
+
+### Documentation
+- Added TEST_MODE.md with detailed test mode usage instructions
+- Updated CLI help with new test mode options
+
+## [1.1.0] - 2025-01-30
+
+### Added
+- Enhanced version display in CLI
+- Improved error handling for network detection
+- Better logging for daemon operations
+
+### Fixed
+- Various bug fixes and performance improvements
+
 ## [1.0.0] - 2024-01-30
 
 ### Added

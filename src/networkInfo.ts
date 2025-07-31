@@ -71,140 +71,51 @@ export class NetworkDetector {
       
       logger.debug(`Detected default route: interface=${iface}, gateway=${gateway}`);
 
-      // Check if this interface is a WiFi interface
-      let isWifi = false;
-      let ssid: string | null = null;
-      
-      // First, check if the interface is actually a WiFi interface
-      // WiFi interfaces on macOS are typically en0, en1, etc.
-      // We need to verify this is actually WiFi before trying to get SSID
-      
-      // Method 1: Check with networksetup to see if this interface is WiFi
+      // Use ipconfig getsummary to get interface details
       try {
-        // Get network service order which includes device mapping
-        const { stdout: orderOutput } = await execAsync('networksetup -listnetworkserviceorder');
-        const lines = orderOutput.split('\n');
+        const { stdout: ipconfigOutput } = await execAsync(`ipconfig getsummary ${iface}`);
         
-        let currentService = '';
-        for (const line of lines) {
-          // Parse service name
-          const serviceMatch = line.match(/^\(\d+\)\s+(.+)$/);
-          if (serviceMatch) {
-            currentService = serviceMatch[1];
-          }
+        // Check if it's a WiFi interface
+        const interfaceTypeMatch = ipconfigOutput.match(/InterfaceType\s*:\s*(\S+)/);
+        const isWifi = interfaceTypeMatch && interfaceTypeMatch[1] === 'WiFi';
+        
+        if (isWifi) {
+          // Extract SSID (not BSSID)
+          const ssidMatch = ipconfigOutput.match(/^\s*SSID\s*:\s*(.+)$/m);
+          const ssid = ssidMatch ? ssidMatch[1].trim() : null;
           
-          // Check if this line contains our interface
-          const deviceMatch = line.match(/Device:\s+(\S+)/);
-          if (deviceMatch && deviceMatch[1] === iface) {
-            logger.debug(`Found service "${currentService}" for interface ${iface}`);
-            
-            // Check if this service is a WiFi service
-            if (currentService.toLowerCase().includes('wi-fi') || currentService.toLowerCase().includes('wifi') || currentService.toLowerCase().includes('airport')) {
-              isWifi = true;
-              logger.debug(`Service "${currentService}" is a WiFi service`);
-              
-              // Now try to get the SSID for this WiFi service
-              try {
-                const { stdout: wifiOutput } = await execAsync(`networksetup -getairportnetwork "${currentService}" 2>/dev/null`);
-                const wifiMatch = wifiOutput.match(/Current Wi-Fi Network:\s+(.+)/);
-                if (wifiMatch && wifiMatch[1]) {
-                  ssid = wifiMatch[1].trim();
-                  logger.debug(`Got SSID: ${ssid}`);
-                }
-              } catch {
-                // Continue to next method
-              }
-            }
-            break;
+          if (ssid) {
+            logger.debug(`Detected WiFi network: ${ssid} on ${iface}`);
+            return {
+              name: ssid,
+              isWifi: true,
+              interface: iface,
+              gateway: gateway
+            };
+          } else {
+            // WiFi but no SSID (disconnected?)
+            logger.debug(`WiFi interface ${iface} but no SSID detected`);
+            return {
+              name: `WiFi (${iface})`,
+              isWifi: true,
+              interface: iface,
+              gateway: gateway
+            };
           }
         }
-      } catch {
-        // If networksetup fails, continue to other methods
-      }
-      
-      // Method 2: If we think it's WiFi but don't have SSID yet, try airport command on the specific interface
-      if (isWifi && !ssid) {
-        try {
-          const { stdout: airportOutput } = await execAsync(`/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport ${iface} -I 2>/dev/null`);
-          const ssidMatch = airportOutput.match(/\s+SSID:\s+(.+)/);
-          if (ssidMatch && ssidMatch[1]) {
-            ssid = ssidMatch[1].trim();
-          }
-        } catch {
-          // Ignore errors
-        }
-      }
-      
-      // Method 3: Check system_profiler as a fallback
-      if (!ssid && (isWifi || iface.match(/^en\d+$/))) {
-        try {
-          const { stdout: profilerOutput } = await execAsync('system_profiler SPAirPortDataType 2>/dev/null');
-          // Look for the section that contains our interface
-          const lines = profilerOutput.split('\n');
-          let inInterfaceSection = false;
-          let foundOurInterface = false;
-          
-          for (let i = 0; i < lines.length; i++) {
-            const line = lines[i];
-            
-            // Check if we're in an interface section that matches ours
-            if (line.includes(`Interfaces:`) || line.match(/^\s+\w+:$/)) {
-              inInterfaceSection = true;
-            }
-            
-            if (inInterfaceSection && line.includes(`BSD Device Name: ${iface}`)) {
-              foundOurInterface = true;
-              isWifi = true;
-            }
-            
-            if (foundOurInterface && line.includes('Current Network Information:')) {
-              // The next non-empty line should be the SSID
-              for (let j = i + 1; j < lines.length; j++) {
-                const nextLine = lines[j].trim();
-                if (nextLine && !nextLine.includes(':') || (nextLine.match(/^(.+):$/) && !nextLine.includes('Current Network Information'))) {
-                  const ssidMatch = nextLine.match(/^(.+):$/);
-                  if (ssidMatch && ssidMatch[1]) {
-                    ssid = ssidMatch[1].trim();
-                    break;
-                  }
-                }
-              }
-              break;
-            }
-          }
-        } catch {
-          // Ignore errors
-        }
+      } catch (error) {
+        // ipconfig command failed, interface might not exist or not be active
+        logger.debug(`ipconfig getsummary failed for ${iface}:`, error);
       }
 
-      // Return appropriate network info based on what we found
-      if (isWifi && ssid) {
-        logger.debug(`Returning WiFi network: ${ssid} on ${iface}`);
-        return {
-          name: ssid,
-          isWifi: true,
-          interface: iface,
-          gateway: gateway
-        };
-      } else if (isWifi) {
-        // WiFi but no SSID detected
-        logger.debug(`Returning WiFi without SSID on ${iface}`);
-        return {
-          name: `WiFi (${iface})`,
-          isWifi: true,
-          interface: iface,
-          gateway: gateway
-        };
-      } else {
-        // Not WiFi (Ethernet, VPN, etc.)
-        logger.debug(`Returning non-WiFi network on ${iface}`);
-        return {
-          name: `${iface} (${gateway})`,
-          isWifi: false,
-          interface: iface,
-          gateway: gateway
-        };
-      }
+      // Not WiFi (Ethernet, VPN, etc.)
+      logger.debug(`Non-WiFi network on ${iface}`);
+      return {
+        name: `${iface} (${gateway})`,
+        isWifi: false,
+        interface: iface,
+        gateway: gateway
+      };
     } catch (error) {
       console.error('Error detecting network on macOS:', error);
       return {
